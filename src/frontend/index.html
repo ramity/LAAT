@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ticket Lookup</title>
+  <style>
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      background: #ffffff;
+      color: #202124;
+      padding: 2rem;
+    }
+    .search-container {
+      margin-top: 18vh;
+      width: 100%;
+      max-width: 580px;
+      text-align: center;
+    }
+    h1 { font-weight: 400; font-size: 2rem; margin-bottom: 1.5rem; letter-spacing: -0.5px; }
+    form { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+    input[type="text"] {
+      width: 100%;
+      padding: 12px 20px;
+      font-size: 16px;
+      border: 1px solid #dfe1e5;
+      border-radius: 24px;
+      outline: none;
+      transition: box-shadow 0.2s;
+    }
+    input[type="text"]:hover, input[type="text"]:focus {
+      box-shadow: 0 1px 6px rgba(32, 33, 36, 0.28);
+      border-color: rgba(223, 225, 229, 0);
+    }
+    button {
+      background-color: #f8f9fa;
+      border: 1px solid #f8f9fa;
+      border-radius: 4px;
+      color: #3c4043;
+      font-size: 14px;
+      padding: 8px 18px;
+      cursor: pointer;
+    }
+    button:hover { border-color: #dadce0; box-shadow: 0 1px 1px rgba(0,0,0,.1); }
+    #results {
+      margin-top: 2.5rem;
+      width: 100%;
+      max-width: 720px;
+      text-align: left;
+    }
+    .card {
+      border: 1px solid #dfe1e5;
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 1rem;
+      background: #fafafa;
+    }
+    .card h3 { margin-top: 0; font-size: 1.1rem; color: #1a0dab; }
+    .error { color: #d93025; text-align: center; }
+    pre { white-space: pre-wrap; word-wrap: break-word; font-size: 0.9rem; margin: 0; }
+  </style>
+</head>
+<body>
+
+  <div class="search-container">
+    <h1>Ticket Lookup</h1>
+    <form id="lookup-form">
+      <input type="text" id="ticket-input" placeholder="Enter or paste ticket number (e.g., TKT-1001)..." required autofocus />
+      <button type="submit">Search Ticket</button>
+    </form>
+  </div>
+
+  <div id="results"></div>
+
+  <script>
+    const form = document.getElementById('lookup-form');
+    const input = document.getElementById('ticket-input');
+    const resultsDiv = document.getElementById('results');
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const ticketNumber = input.value.trim();
+      if (!ticketNumber) return;
+
+      resultsDiv.innerHTML = '<p style="text-align:center;color:#5f6368;">Searching...</p>';
+
+      try {
+        const res = await fetch('/api/lookup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ticket_number: ticketNumber })
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || 'Lookup failed');
+        }
+
+        renderResults(data);
+      } catch (err) {
+        resultsDiv.innerHTML = `<p class="error">${err.message}</p>`;
+      }
+    });
+
+    function renderResults(data) {
+      resultsDiv.innerHTML = `
+        <div class="card">
+          <h3>Primary PDF Extraction (${data.source_file})</h3>
+          <pre>${JSON.stringify(data.extracted_fields, null, 2)}</pre>
+        </div>
+        <div class="card">
+          <h3>Secondary Lookup Result</h3>
+          <pre>${JSON.stringify(data.secondary_lookup, null, 2)}</pre>
+        </div>
+      `;
+    }
+  </script>
+</body>
+</html>
