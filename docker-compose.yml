@@ -1,0 +1,23 @@
+services:
+  frontend:
+    container_name: laat_frontend
+    image: nginx:alpine
+    build:
+      context: .
+      dockerfile: docker/frontend/Dockerfile
+    ports:
+      - "8080:80"
+    volumes:
+      - ./docker/frontend/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./src/frontend/index.html:/usr/share/nginx/html/index.html:ro
+    depends_on:
+      - backend
+  backend:
+    container_name: laat_backend
+    build:
+      context: .
+      dockerfile: docker/backend/Dockerfile
+    environment:
+      - PDF_DIR=/app/data
+    volumes:
+      - ./data:/app/data:ro
